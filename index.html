@@ -8,7 +8,9 @@
 <script>
 (()=>{const root=document.documentElement,theme=document.querySelector('meta[name="theme-color"]');try{
  const kind=performance.getEntriesByType?.('navigation')?.[0]?.type,t=Number(sessionStorage.getItem('hod27.ownerfilm.last'));
- const recent=(kind==='reload'||kind==='back_forward')&&t>0&&Date.now()-t>=0&&Date.now()-t<18000;
+ const phone=/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||matchMedia('(pointer: coarse) and (max-width: 900px)').matches;
+ const installed=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+ const recent=!phone&&!installed&&(kind==='reload'||kind==='back_forward')&&t>0&&Date.now()-t>=0&&Date.now()-t<18000;
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.hidden&&!recent)root.classList.add('film-pending');else theme.content='#f2f0e8';
  }catch{theme.content='#f2f0e8'}
  setTimeout(()=>{if(root.classList.contains('film-pending')&&!root.classList.contains('film-active')){root.classList.remove('film-pending');theme.content='#f2f0e8'}},3100);
