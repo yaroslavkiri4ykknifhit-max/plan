@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f0e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ХОД / 27">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="ХОД / 27. Личный план на 365 дней: один полезный шаг сегодня.">
+<title>ХОД / 27 · План на год</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="icon" href="./apple-touch-icon.png">
+<link rel="preload" href="./headline.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css"><script src="./plan-data.js" defer></script><script src="./app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#workspace">К плану</a>
+<header class="mast"><div class="mast-inner">
+<button class="logo" type="button" data-view="day" aria-label="Ход 27: день"><span class="logo-glyph" aria-hidden="true"><i></i><i></i><i></i></span>ХОД<span class="logo-year">/27</span></button>
+<nav aria-label="Разделы" class="nav"><button data-view="day">День</button><button data-view="year">Календарь</button><button data-view="course">Мой курс</button></nav>
+<button class="install" data-action="install" aria-label="Установить планер"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Установить</span></button>
+</div></header>
+<main class="shell">
+<div class="edition"><span><b class="dot"></b> ЛИЧНЫЙ ПЛАНЕР</span><span>ВЫПУСК 01 <b class="slash">/</b> 2027</span></div>
+<section class="poster" aria-label="Делай ход. Личный год в движении.">
+<div class="poster-rules" aria-hidden="true"></div><div class="poster-art" aria-hidden="true"><img src="./city.webp" alt=""></div>
+<div class="poster-content"><div class="plate"><span class="cross">✳</span> ПОЛЕВОЙ ЖУРНАЛ</div><div class="poster-title">ДЕЛАЙ<br><em>ХОД.</em></div>
+<p>Большой год собирается<br>из маленьких действий.</p></div>
+<div class="poster-seal" aria-hidden="true"><span>FIELD NOTES</span><b>27</b><span>EDITION / 01</span></div>
+<span class="poster-fig" aria-hidden="true">FIG. 01 &nbsp; / &nbsp; ПОДЪЁМ</span>
+</section>
+<div class="ticker" aria-hidden="true"><span>01 / 01</span><i></i><strong>МЕНЬШЕ ШУМА. БОЛЬШЕ ДЕЛА.</strong><i></i><span>31 / 12</span></div>
+<div id="workspace" tabindex="-1"></div>
+<noscript>Для интерактивного планера включи JavaScript в браузере.</noscript>
+<footer><span>ХОД / 27</span> <span>Сделано, чтобы пользоваться.</span><button data-action="backup">Данные и копии ↗</button></footer>
+</main>
+<dialog id="sheet" aria-labelledby="modal-title"><div id="modal-content"></div></dialog>
+<div id="notice" class="notice" role="status" aria-live="polite"></div>
+<input type="file" accept=".json,application/json" id="import-file" hidden>
+</body></html>
