@@ -1,31 +1,31 @@
-/* Each shot is one unadorned photograph. The last frame becomes the cover. */
-:root{--film-inset:clamp(20px,3.3vw,48px);--film-date-size:clamp(30px,3.35vw,52px)}
+/* One real moving shot. The same photograph becomes the cover. */
+:root{--film-inset:clamp(18px,3.3vw,46px);--film-date-size:clamp(28px,3.2vw,50px);--film-bottom:clamp(18px,2.4vw,30px)}
 .film-cover{
  position:relative;isolation:isolate;overflow:hidden;margin:clamp(12px,1.5vw,22px) 0 8px;
- height:clamp(160px,19vw,265px);background:#141415;color:#fff;
+ height:clamp(160px,19vw,265px);background:#141415;color:white;
 }
-.cover-image,.film-shot,.film-shot img{display:block;position:absolute;width:100%;height:100%;inset:0}
-.cover-image,.film-shot img{object-fit:cover;object-position:var(--frame-x,50%) var(--frame-y,55%)}
+.cover-picture,.cover-image,.film-video{display:block;position:absolute;width:100%;height:100%;inset:0}
+.cover-image,.film-video{object-fit:cover;object-position:50% 50%}
 .film-cover::after,.film-frame::after{
  content:"";position:absolute;inset:0;pointer-events:none;
- background:linear-gradient(0deg,rgba(0,0,0,.49),transparent 42%),linear-gradient(90deg,rgba(0,0,0,.19),transparent 53%);
+ background:linear-gradient(0deg,rgba(0,0,0,.52),transparent 37%);
 }
 .cover-date,.film-date{
- position:absolute;z-index:2;bottom:clamp(19px,2.3vw,30px);left:var(--film-inset);
- font:400 var(--film-date-size)/1.08 "Iowan Old Style","Palatino Linotype",Georgia,serif;
- letter-spacing:-.043em;color:#fbf9f2;text-shadow:0 1px 10px rgba(0,0,0,.19);
+ position:absolute;z-index:2;bottom:var(--film-bottom);left:var(--film-inset);
+ font:500 var(--film-date-size)/1.04 -apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",Arial,sans-serif;
+ letter-spacing:-.05em;color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.25);
 }
-.cover-date{display:flex;align-items:baseline;gap:10px;min-height:44px;align-content:center;text-align:left}
+.cover-date{display:flex;align-items:baseline;gap:10px;min-height:44px;text-align:left}
 .cover-date time{align-self:flex-end}
-.cover-date svg{width:clamp(13px,1.2vw,17px);height:auto;align-self:flex-end;margin-bottom:.2em;transition:transform .2s}
+.cover-date svg{width:clamp(13px,1.2vw,17px);height:auto;align-self:flex-end;margin-bottom:.16em;transition:transform .2s}
 .cover-date:hover svg{transform:translate(2px,-2px)}
 .cover-replay,.film-skip{
  position:absolute;z-index:4;display:inline-flex;align-items:center;justify-content:center;
  min-width:44px;min-height:44px;color:#fff;font:500 13px/1.15 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
  -webkit-tap-highlight-color:transparent;background:transparent;letter-spacing:0;
 }
-.cover-replay{right:clamp(8px,1.5vw,22px);bottom:clamp(8px,1.5vw,20px);opacity:.84}
-.cover-replay svg{width:20px;height:20px}
+.cover-replay{right:clamp(8px,1.5vw,22px);bottom:clamp(8px,1.5vw,20px);opacity:.84;text-shadow:0 1px 5px #000}
+.cover-replay svg{width:20px;height:20px;filter:drop-shadow(0 1px 3px #111)}
 .cover-replay:hover,.film-skip:hover{opacity:1;color:#fff}
 #intro-motion.film{
  position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;
@@ -35,17 +35,20 @@
 #intro-motion.film:not([open]){display:none}
 #intro-motion.film::backdrop{background:transparent}
 .film-underlay{position:absolute;inset:0;background:#080809;pointer-events:none}
-.film-frame{position:absolute;inset:auto;top:0;left:0;width:100%;height:100%;background:#111;overflow:hidden;contain:strict}
-.film-shot{overflow:hidden;pointer-events:none;opacity:0}
-.film-shot:first-child{opacity:1}
-.film-shot img{max-width:none;transform:translateZ(0);will-change:transform;backface-visibility:hidden}
+.film-frame{position:absolute;inset:auto;top:0;left:0;width:100%;height:100%;background:#080809;overflow:hidden;contain:strict}
+.film-video{max-width:none;pointer-events:none;backface-visibility:hidden}
+.film-video::-webkit-media-controls-start-playback-button,.film-video::-webkit-media-controls-fullscreen-button{display:none!important;-webkit-appearance:none}
 .film-date{opacity:0;pointer-events:none}
 .film-skip{
  right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));gap:6px;padding:0 12px;
- opacity:.83;text-shadow:0 1px 8px #000,0 0 3px #000;border-radius:2px;
+ opacity:.82;text-shadow:0 1px 8px #000,0 0 3px #000;border-radius:2px;
 }
 .film-skip span{font-family:Arial,sans-serif;font-size:19px;font-weight:400;line-height:1}
 .film-skip:focus{outline:none}
 .film-keyboard .film-skip:focus-visible,.cover-date:focus-visible,.cover-replay:focus-visible{outline:2px solid #fff;outline-offset:2px}
-@media (max-width:640px){.film-cover{height:clamp(152px,43vw,196px);margin-top:12px;margin-bottom:4px}.film-skip{right:max(5px,env(safe-area-inset-right));top:max(5px,env(safe-area-inset-top))}}
+@media (max-width:640px){
+ .film-cover{height:clamp(152px,43vw,196px);margin-top:12px;margin-bottom:4px}
+ .film-skip{right:max(5px,env(safe-area-inset-right));top:max(5px,env(safe-area-inset-top))}
+}
 @media (prefers-reduced-motion:reduce){#intro-replay{display:none}.cover-date svg{transition:none}}
+.film-date{bottom:max(var(--film-bottom),calc(env(safe-area-inset-bottom) + 12px))}

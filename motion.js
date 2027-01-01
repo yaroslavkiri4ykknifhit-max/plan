@@ -1,119 +1,127 @@
-/* Local, silent entrance. A material detail, a reflection, then a real day. */
+/* A single, continuous shot of real camera footage. The last frame becomes
+ * today's cover. Video is optional; the planner never waits behind a spinner. */
 (()=>{
 'use strict';
-const $=s=>document.querySelector(s), film=$('#intro-motion'),cover=$('#film-cover'),coverImage=$('#cover-image'),date=$('#campaign-date-digits'),today=$('#campaign-today'),skip=$('#intro-skip'),replay=$('#intro-replay');
-if(!film||!cover||!date||!today||!skip||!replay)return;
-const frame=film.querySelector('.film-frame'),shade=film.querySelector('.film-underlay'),title=$('#motion-day-label'),shots=[...film.querySelectorAll('.film-shot')];
-const pref=matchMedia('(prefers-reduced-motion:reduce)'),dateFmt=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}),fullFmt=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const $=s=>document.querySelector(s);
+const film=$('#intro-motion'),cover=$('#film-cover'),date=$('#campaign-date-digits'),today=$('#campaign-today'),skip=$('#intro-skip'),replay=$('#intro-replay'),video=$('#film-video');
+if(!film||!cover||!date||!today||!skip||!replay||!video)return;
+const frame=film.querySelector('.film-frame'),shade=film.querySelector('.film-underlay'),title=$('#motion-day-label');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)'),portrait=matchMedia('(max-aspect-ratio: 3/4)');
+const dateFmt=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}),fullFmt=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const LAST='hod27.film.last',CUT='hod27.film.cut';
-const cuts=[['watch','city','car'],['keys','car','city'],['watch','car','ocean'],['keys','watch','car']];
-const poses={
- watch:{x:48,y:46,in:'translate(-1.8%,1.9%) scale(1.26) rotate(-2.4deg)',out:'translate(.6%,-.6%) scale(1.06) rotate(-.45deg)'},
- city:{x:52,y:51,in:'translate(2.1%,.5%) scale(1.12)',out:'translate(-1.2%,-.5%) scale(1.05)'},
- car:{x:53,y:57,in:'translate(-2.2%,.65%) scale(1.18)',out:'translate(.4%,-.3%) scale(1.04)'},
- ocean:{x:53,y:51,in:'translate(1.4%,.7%) scale(1.13)',out:'translate(-.6%,-.25%) scale(1.035)'},
- keys:{x:49,y:51,in:'translate(.9%,-1.7%) scale(1.23) rotate(2.7deg)',out:'translate(-.4%,.8%) scale(1.06) rotate(.4deg)'}
-};
-const ms=3650,exitAt=2840,landAt=2070;
-let running=false,animations=[],timers=[],lastFocus=null,revision=0,variant=0,midnightTimer=0;
-function put(k,v,which){try{which().setItem(k,String(v))}catch{}}
-function get(k,which){try{return which().getItem(k)}catch{return null}}
+const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+const LAST='hod27.realfilm.last';
+let token=0,pending=false,running=false,pendingCleanup=null,raf=0,deadline=0,stall=0,midnight=0,focused=null,lastMedia='',rect=null,startClock=0,lastClock=0;
 function refreshDay(){
- const d=new Date(),id=iso(d),txt=dateFmt.format(d),full=fullFmt.format(d);
+ const d=new Date(),id=iso(d),txt=dateFmt.format(d),full=fullFmt.format(d),y=d.getFullYear();
  date.dateTime=title.dateTime=id;date.textContent=title.textContent=txt;date.setAttribute('aria-label',full);
- film.dataset.today=film.dataset.currentDate=id;
- const y=d.getFullYear();today.setAttribute('aria-label',y===2027?'Открыть план на '+txt:y<2027?'Открыть начало плана 2027 года':'Открыть конец плана 2027 года');
- film.setAttribute('aria-label','Вступление. '+full+'.');
- clearTimeout(midnightTimer);const next=new Date(y,d.getMonth(),d.getDate()+1,0,0,0,50);
- midnightTimer=setTimeout(refreshDay,Math.max(1000,next-d));
+ film.dataset.today=film.dataset.currentDate=id;film.setAttribute('aria-label','Вступление. '+full+'.');
+ today.setAttribute('aria-label',y===2027?'Открыть план на '+txt:y<2027?'Открыть начало плана 2027 года':'Открыть конец плана 2027 года');
+ clearTimeout(midnight);midnight=setTimeout(refreshDay,Math.max(1000,new Date(y,d.getMonth(),d.getDate()+1,0,0,0,50)-d));
 }
-function setCover(name){
- const p=poses[name];coverImage.src='./motion-'+name+'.webp';
- cover.style.setProperty('--frame-x',p.x+'%');cover.style.setProperty('--frame-y',p.y+'%');
+function recent(){
+ try{const t=Number(sessionStorage.getItem(LAST)),kind=performance.getEntriesByType?.('navigation')?.[0]?.type;return (kind==='reload'||kind==='back_forward')&&t>0&&Date.now()-t>=0&&Date.now()-t<18000}
+ catch{return false}
 }
-function animate(el,frames,opts){const a=el.animate(frames,{fill:'both',...opts});animations.push(a);return a}
-function later(fn,dt){timers.push(setTimeout(()=>{if(running)fn()},dt))}
+function markRecent(){try{sessionStorage.setItem(LAST,String(Date.now()))}catch{}}
+function phase(p){if(film.dataset.phase!==p)film.dataset.phase=p}
+function resetVisual(){
+ frame.style.cssText='';shade.style.opacity='1';title.style.cssText='';skip.style.opacity='.82';phase('idle');
+}
 function finish(){
- ++revision;if(!running)return;running=false;
- timers.forEach(clearTimeout);timers=[];film.dataset.phase='idle';
- if(film.open)film.close();animations.forEach(a=>a.cancel());animations=[];
- if(lastFocus?.isConnected&&lastFocus!==document.body&&lastFocus!==skip)lastFocus.focus({preventScroll:true});
- lastFocus=null;
+ ++token;pending=false;if(pendingCleanup){pendingCleanup();pendingCleanup=null}
+ clearTimeout(deadline);clearTimeout(stall);cancelAnimationFrame(raf);deadline=stall=raf=0;
+ const restore=running;running=false;video.pause();
+ if(film.open)film.close();resetVisual();
+ if(restore&&focused?.isConnected&&focused!==skip&&focused!==document.body)focused.focus({preventScroll:true});
+ focused=null;
 }
-const pauseSuppressed=()=>{
- const t=Number(get(LAST,()=>sessionStorage)),kind=performance.getEntriesByType?.('navigation')?.[0]?.type;
- return (kind==='reload'||kind==='back_forward')&&t>0&&Date.now()-t>=0&&Date.now()-t<18000;
-};
-async function start(manual=false){
- if(running||pref.matches||!film.showModal||!frame.animate||(!manual&&pauseSuppressed()))return;
- const id=++revision;let touched=false;
- const pendingTouch=()=>{touched=true};
- document.addEventListener('pointerdown',pendingTouch,{once:true,capture:true});
- document.addEventListener('keydown',pendingTouch,{once:true,capture:true});
- const old=get(CUT,()=>localStorage),idx=old!==null&&Number.isInteger(Number(old))?(Number(old)+1)%cuts.length:0;
- variant=idx>=0&&idx<cuts.length?idx:0;const seq=cuts[variant],last=seq[2];
- const ready=shots.map((shot,i)=>{
-  const name=seq[i],p=poses[name],im=shot.firstElementChild;im.src='./motion-'+name+'.webp';
-  im.style.objectPosition=p.x+'% '+p.y+'%';return im.decode?im.decode().then(()=>true,()=>false):Promise.resolve(im.complete&&im.naturalWidth>0);
- });
- // Never place a black/loading screen over an already useful planner. On a
- // cold connection the opening can wait for its first frame, until first input.
- let expired=false,deadline;
- const ok=await Promise.race([ready[0],new Promise(r=>{deadline=setTimeout(()=>{expired=true;r(false)},3000)})]);
- clearTimeout(deadline);document.removeEventListener('pointerdown',pendingTouch,true);document.removeEventListener('keydown',pendingTouch,true);
- if(id!==revision||touched||pref.matches||document.hidden||!ok||expired)return;
- refreshDay();lastFocus=document.activeElement;
- try{film.showModal()}catch{return}
- running=true;film.dataset.variant=String(variant);film.dataset.phase='detail';
- put(CUT,variant,()=>localStorage);put(LAST,Date.now(),()=>sessionStorage);
- if(!lastFocus||lastFocus===document.body)skip.focus({preventScroll:true});
- let closed=false;
- const play=()=>{
-  // Motion remains photographic: one frame per shot, no graphics, overlays or flash cuts.
-  const viewport=film.getBoundingClientRect(),target=cover.getBoundingClientRect();
-  if(viewport.width<1||viewport.height<1){finish();return}
-  const cameraEase='cubic-bezier(.2,.58,.32,1)',pullEase='cubic-bezier(.63,0,.2,1)';
-  const middle=variant%2?890:980,final=variant%2?1640:1740;
-  const dim='brightness(.86)',neutral='brightness(1)';
-  shots.forEach((shot,i)=>{
-   const im=shot.firstElementChild,p=poses[seq[i]],at=i===0?0:i===1?middle:final;
-   if(i===0){
-    animate(shot,[{opacity:.84},{opacity:1}],{duration:230,easing:'ease-out'});
-    animate(im,[{transform:p.in,filter:dim},{transform:p.out,filter:neutral}],{duration:middle+210,easing:cameraEase});
-   }else{
-    // A short overlap keeps like-coloured reflections continuous across the cut.
-    animate(shot,[{opacity:0},{opacity:1}],{duration:i===1?125:215,delay:at,easing:'cubic-bezier(.35,0,.23,1)'});
-    animate(im,[{transform:p.in,filter:i===1?'brightness(.88) blur(1px)':'brightness(.93)'},{transform:i===2?'none':p.out,filter:neutral}],{delay:at,duration:i===1?final-middle+280:ms-final-150,easing:cameraEase});
-   }
-  });
-  setCover(last);
-  animate(title,[{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{delay:landAt,duration:500,easing:'cubic-bezier(.21,.64,.34,1)'});
-  const w=viewport.width,h=viewport.height,vis=target.bottom>0&&target.top<h&&target.width>0;
-  if(vis){
-   // A shared-element landing. The final photographic surface itself contracts
-   // to the exact bounds of the real cover; the photo and type share a crop.
-   animate(frame,[{left:'0px',top:'0px',width:w+'px',height:h+'px'},{left:target.left-viewport.left+'px',top:target.top-viewport.top+'px',width:target.width+'px',height:target.height+'px'}],{delay:exitAt,duration:ms-exitAt,easing:pullEase});
-  }else{
-   animate(frame,[{opacity:1},{opacity:0}],{delay:exitAt,duration:ms-exitAt,easing:'ease-out'});
+function source(){
+ const name=portrait.matches?'./film-mobile.mp4':'./film-wide.mp4';
+ if(lastMedia!==name||video.error){
+  video.pause();video.muted=true;video.defaultMuted=true;video.playsInline=true;
+  video.preload='auto';video.src=name;video.load();lastMedia=name;
+ }
+}
+function firstFrame(id,manual){
+ return new Promise(resolve=>{
+  let timer=0,done=false;
+  const cancel=()=>clean(false),ready=()=>{if(video.readyState>=2&&video.videoWidth>0)clean(true)},bad=()=>clean(false);
+  function clean(ok){
+   if(done)return;done=true;clearTimeout(timer);video.removeEventListener('loadeddata',ready);video.removeEventListener('canplay',ready);video.removeEventListener('error',bad);
+   document.removeEventListener('pointerdown',cancel,true);document.removeEventListener('keydown',cancel,true);document.removeEventListener('wheel',cancel,true);document.removeEventListener('touchstart',cancel,true);
+   pendingCleanup=null;resolve(ok&&id===token);
   }
-  animate(shade,[{opacity:1},{opacity:0}],{delay:exitAt,duration:ms-exitAt-90,easing:'ease-out'});
-  animate(skip,[{opacity:.83},{opacity:0}],{delay:exitAt,duration:220,easing:'ease-out'});
-  later(()=>{film.dataset.phase='reflection'},middle);later(()=>{film.dataset.phase='landed'},landAt);
-  later(()=>{film.dataset.phase='exit'},exitAt);later(finish,ms+24);
- };
- // A bad/missing asset after the first cut cannot trap the user.
- ready.forEach(p=>p.then(ok=>{if(!ok&&running&&id===revision&&!closed){closed=true;finish()}}));
- try{play()}catch{finish()}
+  pendingCleanup=cancel;video.addEventListener('loadeddata',ready);video.addEventListener('canplay',ready);video.addEventListener('error',bad);
+  if(!manual){document.addEventListener('pointerdown',cancel,{capture:true,once:true});document.addEventListener('keydown',cancel,{capture:true,once:true});document.addEventListener('wheel',cancel,{capture:true,once:true,passive:true});document.addEventListener('touchstart',cancel,{capture:true,once:true,passive:true})}
+  timer=setTimeout(bad,manual?3500:2100);if(video.error)bad();else ready();
+ });
+}
+function geometry(){
+ const v=film.getBoundingClientRect(),b=cover.getBoundingClientRect();
+ return {vw:v.width,vh:v.height,x:b.left-v.left,y:b.top-v.top,w:b.width,h:b.height,visible:b.bottom>0&&b.top<v.height&&b.width>10,
+  fromBottom:parseFloat(getComputedStyle(title).bottom)||24,toBottom:parseFloat(getComputedStyle(today).bottom)||24};
+}
+function paint(t,d){
+ const remain=d-t,dateStart=Math.max(.1,d-1.5),exitStart=Math.max(dateStart+.15,d-.78);
+ const dp=smooth((t-dateStart)/.37),progress=smooth((t-exitStart)/Math.max(.12,d-exitStart));
+ title.style.opacity=String(dp);title.style.transform='translateY('+((1-dp)*5).toFixed(2)+'px)';
+ if(t>=exitStart){
+  phase('exit');const p=progress;
+  if(rect.visible){
+   frame.style.left=(rect.x*p).toFixed(2)+'px';frame.style.top=(rect.y*p).toFixed(2)+'px';
+   frame.style.width=(rect.vw+(rect.w-rect.vw)*p).toFixed(2)+'px';
+   frame.style.height=(rect.vh+(rect.h-rect.vh)*p).toFixed(2)+'px';
+   title.style.bottom=(rect.fromBottom+(rect.toBottom-rect.fromBottom)*p).toFixed(2)+'px';
+  }else frame.style.opacity=String(1-p);
+  shade.style.opacity=String(1-p);skip.style.opacity=String(.82*(1-p));
+ }else if(t>=dateStart)phase('landed');else phase('detail');
+}
+function tick(ts){
+ if(!running)return;
+ const t=video.currentTime,d=video.duration;
+ if(!Number.isFinite(d)||d<1.2||d>5.5){finish();return}
+ if(t>lastClock+.004){lastClock=t;startClock=ts}
+ // If autoplay is revoked or a partial stream stalls, do not leave an overlay.
+ if(ts-startClock>950||video.error){finish();return}
+ paint(t,d);
+ if(video.ended||t>=d-.005){finish();return}
+ raf=requestAnimationFrame(tick);
+}
+async function start(manual=false){
+ if(running||reduced.matches||document.hidden||!film.showModal||!video.play||(!manual&&recent()))return;
+ // A manual replay can replace an automatic preload rather than fighting it.
+ if(pending){if(!manual)return;finish()}
+ const id=++token;pending=true;
+ try{source();if(video.readyState>=2&&video.currentTime>0)video.currentTime=0}catch{finish();return}
+ const ready=await firstFrame(id,manual);if(id!==token)return;pending=false;
+ if(!ready||document.hidden||reduced.matches||!Number.isFinite(video.duration)||video.duration<1.2||video.duration>5.5){video.pause();return}
+ refreshDay();resetVisual();focused=document.activeElement;
+ try{film.showModal()}catch{video.pause();return}
+ running=true;rect=geometry();
+ if(rect.vw<1||rect.vh<1){finish();return}
+ // Keep the current frame displayed only when Safari or another browser agrees
+ // to play a muted inline video. A rejection always goes straight to the plan.
+ phase('detail');skip.focus({preventScroll:true});markRecent();
+ startClock=performance.now();lastClock=video.currentTime;
+ deadline=setTimeout(finish,Math.min(6500,video.duration*1000+1200));
+ try{const p=video.play();if(p&&typeof p.catch==='function')p.catch(()=>{if(id===token)finish()})}catch{finish();return}
+ raf=requestAnimationFrame(tick);
 }
 skip.addEventListener('click',finish);film.addEventListener('cancel',e=>{e.preventDefault();finish()});
 film.addEventListener('close',()=>{if(running&&!film.open)finish()});
-replay.addEventListener('click',()=>start(true));
+video.addEventListener('ended',()=>{if(running)finish()});
+video.addEventListener('error',()=>{if(running)finish()});
+video.addEventListener('waiting',()=>{if(running){clearTimeout(stall);stall=setTimeout(finish,950)}});
+video.addEventListener('playing',()=>{clearTimeout(stall);stall=0;startClock=performance.now()});
+replay.addEventListener('click',()=>start(true).catch(finish));
 document.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.classList.add('film-keyboard')},true);
 document.addEventListener('pointerdown',()=>document.documentElement.classList.remove('film-keyboard'),true);
-pref.addEventListener?.('change',()=>{if(pref.matches)finish()});
+reduced.addEventListener?.('change',()=>{if(reduced.matches)finish()});
+portrait.addEventListener?.('change',()=>{if(running||pending)finish()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();else refreshDay()});
 window.addEventListener('pageshow',refreshDay);
-window.addEventListener('orientationchange',()=>{if(running)finish()});
+window.addEventListener('orientationchange',()=>{if(running||pending)finish()});
+window.addEventListener('resize',()=>{if(running)rect=geometry()});
 refreshDay();if(!document.hidden)start().catch(finish);
 })();

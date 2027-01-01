@@ -10,8 +10,8 @@
 <meta name="description" content="ХОД / 27. Личный план на 365 дней: один полезный шаг сегодня.">
 <title>ХОД / 27 · План на год</title>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="icon" href="./apple-touch-icon.png">
-<link rel="preload" href="./motion-watch.webp" as="image" type="image/webp">
-<link rel="preload" href="./motion-car.webp" as="image" type="image/webp">
+<link rel="preload" href="./film-poster.webp" as="image" type="image/webp" media="(min-aspect-ratio: 3/4)">
+<link rel="preload" href="./film-poster-mobile.webp" as="image" type="image/webp" media="(max-aspect-ratio: 3/4)">
 <link rel="preload" href="./headline.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./motion.css"><script src="./plan-data.js" defer></script><script src="./app.js" defer></script><script src="./motion.js" defer></script>
 </head>
@@ -24,7 +24,10 @@
 </div></header>
 <main class="shell">
 <section id="film-cover" class="film-cover" aria-label="Обложка сегодняшнего дня">
- <img class="cover-image" id="cover-image" src="./motion-car.webp" width="1400" height="800" alt="" fetchpriority="high">
+ <picture class="cover-picture">
+  <source media="(max-aspect-ratio: 3/4)" srcset="./film-poster-mobile.webp" type="image/webp">
+  <img class="cover-image" id="cover-image" src="./film-poster.webp" alt="" fetchpriority="high">
+ </picture>
  <button type="button" id="campaign-today" class="cover-date" data-action="today" aria-label="Перейти к плану дня"><time id="campaign-date-digits"></time><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 18 6M6 6h12v12" stroke="currentColor" stroke-width="1.7"/></svg></button>
  <button type="button" id="intro-replay" class="cover-replay" aria-label="Повторить заставку" title="Повторить заставку"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 9a7.5 7.5 0 1 1-.45 4M5 3.8V9h5.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </section>
@@ -35,7 +38,7 @@
 <dialog id="intro-motion" class="film" aria-label="Вступление к плану">
  <div class="film-underlay" aria-hidden="true"></div>
  <div class="film-frame" aria-hidden="true">
-  <div class="film-shot"><img alt=""></div><div class="film-shot"><img alt=""></div><div class="film-shot"><img alt=""></div>
+  <video id="film-video" class="film-video" muted playsinline disablepictureinpicture disableremoteplayback preload="none" aria-hidden="true"></video>
   <time class="film-date" id="motion-day-label"></time>
  </div>
  <button type="button" id="intro-skip" class="film-skip" aria-label="Пропустить заставку">Пропустить <span aria-hidden="true">›</span></button>
