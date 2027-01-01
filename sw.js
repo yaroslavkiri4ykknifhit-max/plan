@@ -2,8 +2,8 @@
 'use strict';
 const ROOT = new URL('./', self.registration.scope);
 const PREFIX = 'hod27:' + ROOT.pathname + ':';
-const CACHE = PREFIX + '2027-01-r1';
-const SHELL = ['index.html', 'style.css', 'app.js', 'plan-data.js', 'manifest.webmanifest', 'headline.woff2', 'city.webp', 'OFL-Oswald.txt', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'].map(x => new URL(x, ROOT).href);
+const CACHE = PREFIX + '2027-01-motion-r1';
+const SHELL = ['index.html', 'style.css', 'app.js', 'motion.css', 'motion.js', 'motion-watch.webp', 'motion-car.webp', 'motion-city.webp', 'motion-ocean.webp', 'motion-keys.webp', 'plan-data.js', 'manifest.webmanifest', 'headline.woff2', 'city.webp', 'OFL-Oswald.txt', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'].map(x => new URL(x, ROOT).href);
 const INDEX = SHELL[0];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
