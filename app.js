@@ -28,13 +28,13 @@ function validate(s){
  for(const [k,t] of Object.entries(s.reviews)){if(!validDate(k)||dateKeys[weekStart(k)]!==k||!str(t,NOTE))fail();out.reviews[k]=t}
  return out;
 }
-let st=blank(),storeIssue=false;
+let st=blank(),storeIssue=false,sync=null,syncShown=null;
 function warning(s){let t=$('.storage-warn');if(!t){t=document.createElement('p');t.className='storage-warn';t.setAttribute('role','alert');document.body.prepend(t)}t.textContent=s}
 try{const value=localStorage.getItem(LOCAL);if(value)st=validate(JSON.parse(value))}catch{storeIssue=true;warning('Не удалось прочитать прежние записи. Пока новые изменения останутся только в этой вкладке. Можно скачать копию.')}
 let view='day',active=initial(),ym=+active.slice(5,7)-1,noticeTimer,installPrompt=null,pendingImport=null,lastOpener=null;
 let modalOpen=()=>typeof dlg.open==='boolean'&&dlg.open;
 function tell(s){const el=$('#notice');el.textContent=s;el.classList.add('on');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.classList.remove('on'),2800)}
-function save(){if(storeIssue)return;try{localStorage.setItem(LOCAL,JSON.stringify(st))}catch{storeIssue=true;warning('Браузер не смог сохранить изменения. Не закрывай вкладку: скачай резервную копию в разделе «Данные и копии».')}}
+function save(){if(!storeIssue){try{localStorage.setItem(LOCAL,JSON.stringify(st))}catch{storeIssue=true;warning('Браузер не смог сохранить изменения. Не закрывай вкладку: скачай резервную копию в разделе «Данные и копии».')}}sync?.dirty();return !storeIssue}
 const pl=k=>P.days?.[k]||{title:'Твой следующий шаг',focus:'Выбери одно действие на сегодня.',tasks:['Выбрать один конкретный шаг','Записать, что получилось'],result:'Одно полезное действие сделано.'};
 const read=k=>st.days[k]||{},write=k=>(st.days[k]||(st.days[k]={})),list=k=>read(k).tasks||((pl(k).tasks||[]).map(text=>({text,done:false}))),ownTasks=k=>(write(k).tasks||(write(k).tasks=list(k).map(t=>({...t}))));
 const doneCount=k=>list(k).filter(t=>t.done).length, cash=k=>read(k).cash||0,hasWork=k=>doneCount(k)>0||!!read(k).note?.trim()||cash(k)!==0;
@@ -79,10 +79,35 @@ function goals(){modal('Мои цели','<label>Материальная цел
 function taskForm(i){if(i<0&&list(active).length>=CL){tell('На один день можно оставить до 80 шагов.');return}const t=list(active)[i];modal(i<0?'Добавить шаг':'Изменить шаг','<input name="index" type="hidden" value="'+i+'"><label>Что конкретно сделать?<textarea name="task" required maxlength="'+TASKLEN+'" placeholder="Например, назначить время следующего созвона">'+esc(t?.text||'')+'</textarea></label>',(i>=0?mbtn('removetask','Удалить','text-action danger'):'')+submit(i<0?'Добавить':'Сохранить'),'task')}
 function cashForm(){modal('Доход за '+fday(active),'<label>Чистыми за весь день, USD<input name="cash" type="number" inputmode="decimal" step=".01" min="-'+MONEY+'" max="'+MONEY+'" value="'+(read(active).cash??'')+'" placeholder="0.00"></label><p class="dim">Запиши, сколько осталось лично тебе после расходов и доли партнёра. Если расход больше дохода, укажи минус. Новая сумма заменяет прежнюю за эту дату.</p>',submit(),'cash')}
 function reviewForm(){const k=dateKeys[weekStart(active)];modal('Разбор недели','<p class="dim">'+fday(k)+' — '+fday(dateKeys[weekEnd(active)])+'</p><label>Что сработало? Что повторишь?<textarea name="review" maxlength="'+NOTE+'" placeholder="Одна маленькая победа и один следующий шаг…">'+esc(st.reviews[k]||'')+'</textarea></label>',submit(),'review')}
-function backup(){modal('Данные и копии','<p>План доступен на всех устройствах. Твои отметки, цели и суммы хранятся в этом браузере, без аккаунта и автоматической синхронизации.</p><p>Перед переносом или очисткой браузера скачай JSON-копию. Она содержит все личные записи. На другом устройстве открой этот раздел и выбери файл.</p><div class="action-row">'+mbtn('export','Скачать JSON','btn')+mbtn('import','Загрузить копию')+'</div>')}
-function exp(){const data=JSON.stringify({app:'hod-2027',exported:new Date().toISOString(),state:st},null,2),url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='hod-2027-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);tell('Резервная копия готова к скачиванию.')}
-function install(){const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;modal(standalone?'ХОД уже установлен':'Установить ХОД / 27',standalone?'<p>Ты уже в отдельном окне планера.</p>':'<p>Один раз открой планер по HTTPS с интернетом. После сохранения файлов им можно пользоваться офлайн.</p><ul class="install-list"><li><b>iPhone, Safari:</b> кнопка «Поделиться» → «На экран Домой» → «Добавить». Если есть «Открывать как веб-приложение», оставь включённым.</li><li><b>Mac, Safari 17+:</b> в меню «Файл» выбери «Добавить в Dock».</li><li><b>Mac, Chrome или Edge:</b> нажми значок установки в адресной строке или выбери установку приложения в меню браузера.</li></ul><p class="dim">Записи на телефоне и Mac отдельные. Перенос — через «Данные и копии».</p>',installPrompt?mbtn('native-install','Установить приложение','btn'):mbtn('close','Понятно','btn'))}
+function backup(){modal('Данные и копии','<p>План доступен на всех устройствах. Отметки, цели и суммы хранятся в этом браузере. По желанию подключи зашифрованную синхронизацию между своими устройствами.</p><p>Перед переносом или очисткой браузера скачай JSON-копию. Она содержит все личные записи. На другом устройстве открой этот раздел и выбери файл.</p><div class="action-row">'+mbtn('export','Скачать JSON','btn')+mbtn('import','Загрузить копию')+mbtn('sync','Синхронизация ↗')+'</div>')}
+function exp(){downloadBackup(st,'hod-2027')}
+function downloadBackup(state,filename){const data=JSON.stringify({app:'hod-2027',exported:new Date().toISOString(),state},null,2),url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=filename+'-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);tell('Резервная копия готова к скачиванию.')}
+function install(){const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;modal(standalone?'ХОД уже установлен':'Установить ХОД / 27',standalone?'<p>Ты уже в отдельном окне планера.</p>':'<p>Один раз открой планер по HTTPS с интернетом. После сохранения файлов им можно пользоваться офлайн.</p><ul class="install-list"><li><b>iPhone, Safari:</b> кнопка «Поделиться» → «На экран Домой» → «Добавить». Если есть «Открывать как веб-приложение», оставь включённым.</li><li><b>Mac, Safari 17+:</b> в меню «Файл» выбери «Добавить в Dock».</li><li><b>Mac, Chrome или Edge:</b> нажми значок установки в адресной строке или выбери установку приложения в меню браузера.</li></ul><p class="dim">Чтобы записи были на обоих устройствах, подключи синхронизацию одним кодом. Или сделай перенос через JSON.</p>',installPrompt?mbtn('native-install','Установить приложение','btn'):mbtn('close','Понятно','btn'))}
+const syncStatus=status=>{
+ const b=$('.sync-button');if(b){b.dataset.syncStatus=status.kind;b.setAttribute('aria-label','Синхронизация: '+status.text);b.title='Синхронизация: '+status.text}
+ const el=$('#sync-status');if(el){el.dataset.kind=status.kind;el.querySelector('.sync-status-title').textContent=status.text;const when=el.querySelector('.sync-time');when.textContent=status.lastSync?'Последняя проверка: '+new Date(status.lastSync).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):''}
+ const c=$('#sync-conflict-cta');if(c)c.hidden=status.kind!=='conflict';
+};
+function syncDialog(){
+ if(!sync){modal('Синхронизация','<p>В этой версии синхронизация пока недоступна. Записи сохранены локально.</p>',mbtn('close','Понятно','btn'));return}
+ const s=sync.status,status='<div class="sync-status" id="sync-status" role="status" data-kind="'+esc(s.kind)+'"><div class="sync-status-title">'+esc(s.text)+'</div><small class="sync-time">'+(s.lastSync?'Последняя проверка: '+new Date(s.lastSync).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'')+'</small></div>';
+ if(!sync.linked){modal('Синхронизация',status+'<p>Один код связывает Mac и iPhone. Данные шифруются прямо на устройстве до отправки на сервер. Без кода их не прочитать.</p><label>Сервер синхронизации<input name="endpoint" type="url" required value="'+esc(sync.endpoint)+'" placeholder="https://…"></label><label>Твой секретный код<input name="code" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="43" minlength="43" required placeholder="43 символа"></label><div class="action-row">'+mbtn('sync-reveal','Показать код','text-action')+'</div><p class="dim">Введи личный код, полученный при настройке сервера, на обоих устройствах. Храни его в надёжном месте — это ключ к записям. Сам код не отправляется на сервер.</p>',submit('Подключить'),'sync-link');return}
+ modal('Синхронизация',status+'<p class="sync-endpoint"><span class="fieldcap">Сервер</span><br>'+esc(sync.endpoint)+'</p><p>Свяжи второе устройство тем же кодом. Не публикуй его и не отправляй в чат. Если устройство общее, отключи синхронизацию, когда закончишь.</p><label>Код для второго устройства<input name="code" type="password" readonly value="'+esc(sync.code)+'" autocomplete="off" autocapitalize="none" spellcheck="false"></label><div class="action-row">'+mbtn('sync-reveal','Показать код')+mbtn('sync-copy','Скопировать')+'</div><div id="sync-conflict-cta" '+(s.kind==='conflict'?'':'hidden')+'>'+mbtn('sync-conflicts','Разобрать различия','btn light')+'</div><p class="dim">Приложение обновляет записи при открытии и подключении к интернету. Пока сеть недоступна, всё остаётся локально; синхронизация продолжится после восстановления связи.</p>',mbtn('sync-disconnect','Отключить','text-action danger')+mbtn('sync-refresh','Проверить сейчас','btn'));
+}
+function conflictLabel(k){if(k==='aim')return 'Материальная цель';if(k==='monthlyGoal')return 'Цель месяца';const [t,d,f]=k.split('/');return t==='r'?'Неделя с '+fday(d)+' · итог':fday(d)+' · '+({note:'заметка',cash:'чистый доход',tasks:'задачи'}[f]||f)}
+function conflictValue(v,k){if(v===undefined||v==='')return '<span class="dim">Нет записи</span>';if(Array.isArray(v))return '<ul class="sync-task-list">'+v.map(t=>'<li>'+(t.done?'✓ ':'○ ')+esc(t.text)+'</li>').join('')+'</ul>';return '<span class="pre">'+esc((k==='monthlyGoal'||k.endsWith('/cash'))&&typeof v==='number'?money(v):v)+'</span>'}
+function conflictDialog(){
+ syncShown=sync.snapshot();if(!syncShown){syncDialog();return}
+ const diffs=sync.conflicts();
+ modal('Разные версии записей','<p>Два устройства изменили одно и то же поле. Остальные изменения объединяются автоматически. Выбери, какую версию оставить. До выбора обе доступны.</p><div class="action-row">'+mbtn('sync-export-local','Локальная копия')+mbtn('sync-export-remote','Облачная копия')+'</div>'+diffs.map((x,i)=>'<section class="sync-conflict"><h3>'+esc(conflictLabel(x.key))+'</h3><div class="sync-conflict-grid"><label><input type="radio" name="choice-'+i+'" value="local" required> Это устройство<div class="sync-alt">'+conflictValue(x.local,x.key)+'</div></label><label><input type="radio" name="choice-'+i+'" value="remote" required> Облачная версия<div class="sync-alt">'+conflictValue(x.remote,x.key)+'</div></label></div></section>').join('')+(diffs.length?'':'<p>Различия уже устранены. Можно продолжить синхронизацию.</p>'),mbtn('sync','Назад')+submit('Сохранить выбор'),'sync-resolve');syncShown.keys=diffs.map(x=>x.key);
+}
+async function copyPairing(){const i=$('#dialog-form [name=code]');if(!i?.value)return;try{await navigator.clipboard.writeText(i.value);tell('Код скопирован. Используй только на своём устройстве.')}catch{i.type='text';i.focus();i.select();tell('Выделенный код можно скопировать вручную.')}}
 const acts={
+ sync:syncDialog,'sync-reveal':()=>{const i=$('#dialog-form [name=code]');if(i)i.type=i.type==='password'?'text':'password'},'sync-copy':copyPairing,'sync-refresh':()=>sync?.refresh(),'sync-conflicts':conflictDialog,
+ 'sync-export-local':()=>{const s=sync?.snapshot();if(s)downloadBackup(s.local,'hod-2027-local')},'sync-export-remote':()=>{const s=sync?.snapshot();if(s)downloadBackup(s.remote,'hod-2027-cloud')},
+ 'sync-disconnect':()=>modal('Отключить синхронизацию?','<p>Это устройство перестанет отправлять и получать изменения. Твои записи здесь и на сервере останутся. Код потребуется снова при подключении.</p>'+(sync.pending?'<p><b>Есть различия.</b> Сначала лучше скачать обе копии, чтобы не потерять одну из версий.</p><div class="action-row">'+mbtn('sync-export-local','Локальная копия')+mbtn('sync-export-remote','Облачная копия')+'</div>':''),mbtn('sync','Оставить')+mbtn('sync-disconnect-confirm','Отключить','btn')),
+ 'sync-disconnect-confirm':()=>{if(sync?.disconnect()){syncShown=null;syncDialog();tell('Синхронизация отключена. Записи сохранены.')}else fail('Не удалось отключить. Проверь доступ к хранилищу.')},
+
  prevday:()=>go('day',dateKeys[ord(active)-1]),nextday:()=>go('day',dateKeys[ord(active)+1]),today:()=>go('day',initial()),
  prevmonth:()=>{ym=Math.max(0,ym-1);render()},nextmonth:()=>{ym=Math.min(11,ym+1);render()},goals,cash:cashForm,review:reviewForm,addtask:()=>taskForm(-1),backup,export:exp,import:()=>{$('#import-file').value='';$('#import-file').click()},close:closeModal,
  removetask:()=>{const n=+$('#dialog-form [name=index]')?.value;if(!Number.isInteger(n)||n<0||n>=list(active).length)return;const text=list(active)[n].text;modal('Удалить этот шаг?','<p>'+esc(text)+'</p><input name="index" type="hidden" value="'+n+'">',mbtn('close','Оставить')+submit('Удалить'),'remove')},
@@ -90,7 +115,7 @@ const acts={
  'confirm-import':()=>{if(!pendingImport)return;st=pendingImport;storeIssue=false;document.querySelector('.storage-warn')?.remove();save();closeModal();render();tell(storeIssue?'Данные восстановлены в этой вкладке.':'Копия восстановлена.')},
 };
 $('#import-file').addEventListener('change',async e=>{
- const file=e.target.files[0];if(!file)return;try{if(file.size>12*1024*1024)throw Error();const j=JSON.parse(await file.text());if(j.app!=='hod-2027')throw Error();const next=validate(j.state);pendingImport=next;modal('Восстановить эту копию?','<p>Записей дней в копии: <b>'+Object.keys(next.days).length+'</b>. Цель в месяц: <b>'+money(next.monthlyGoal)+'</b>.</p><p>Импорт заменит текущие записи в этом браузере. Если хочешь сохранить их, сначала скачай текущую копию.</p>',mbtn('export','Скачать текущую')+mbtn('close','Отмена')+mbtn('confirm-import','Заменить записи','btn'))}catch{pendingImport=null;modal('Копия не подходит','<p>Выбери JSON-файл, скачанный в ХОД / 27. Формат или содержимое не прошли проверку. Текущие записи не изменены.</p>',mbtn('import','Выбрать другой файл','btn'))}
+ const file=e.target.files[0];if(!file)return;try{if(file.size>12*1024*1024)throw Error();const j=JSON.parse(await file.text());if(j.app!=='hod-2027')throw Error();const next=validate(j.state);pendingImport=next;modal('Восстановить эту копию?','<p>Записей дней в копии: <b>'+Object.keys(next.days).length+'</b>. Цель в месяц: <b>'+money(next.monthlyGoal)+'</b>.</p><p>Импорт заменит текущие записи в этом браузере. Если включена синхронизация, замена также попадёт в облако (различия потребуют выбора). Если хочешь сохранить текущие записи, сначала скачай копию.</p>',mbtn('export','Скачать текущую')+mbtn('close','Отмена')+mbtn('confirm-import','Заменить записи','btn'))}catch{pendingImport=null;modal('Копия не подходит','<p>Выбери JSON-файл, скачанный в ХОД / 27. Формат или содержимое не прошли проверку. Текущие записи не изменены.</p>',mbtn('import','Выбрать другой файл','btn'))}
 });
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;
@@ -103,6 +128,13 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{
  if(e.target.id!=='dialog-form')return;e.preventDefault();const form=e.target,f=new FormData(form),type=form.dataset.form;
+ if(type==='sync-link'){
+  const b=form.querySelector('button[type=submit]');if(b)b.disabled=true;
+  sync.connect(String(f.get('endpoint')),String(f.get('code')).trim()).then(()=>syncDialog()).catch(err=>{if(b?.isConnected){b.disabled=false;fail(err.message)}});return
+ }
+ if(type==='sync-resolve'){
+  try{const choices={};syncShown.keys.forEach((k,i)=>choices[k]=f.get('choice-'+i));sync.resolve(choices,syncShown);syncShown=null;syncDialog()}catch(err){fail(err.message)}return
+ }
  if(type==='goals'){const n=+f.get('monthlyGoal');if(!Number.isFinite(n)||n<=0||n>CAPGOAL)return fail('Укажи положительную цель в USD.');st.aim=String(f.get('aim')).trim().slice(0,200);st.monthlyGoal=Math.round(n*100)/100}
  else if(type==='cash'){const n=Number(f.get('cash'));if(!Number.isFinite(n)||Math.abs(n)>MONEY)return fail('Проверь сумму.');if(f.get('cash')==='')delete write(active).cash;else write(active).cash=Math.round(n*100)/100}
  else if(type==='review'){const k=dateKeys[weekStart(active)],t=String(f.get('review')).trim().slice(0,NOTE);if(t)st.reviews[k]=t;else delete st.reviews[k]}
@@ -111,8 +143,9 @@ document.addEventListener('submit',e=>{
  save();closeModal();render();tell(type==='remove'?'Шаг удалён.':storeIssue?'Изменение в этой вкладке.':'Сохранено.')
 });
 document.addEventListener('input',e=>{if(e.target.id==='day-note'){write(active).note=e.target.value.slice(0,NOTE);save()}});
+document.addEventListener('focusout',e=>{if(e.target.id==='day-note')sync?.wake()});
 document.addEventListener('change',e=>{if(e.target.id==='month-select'){ym=Number(e.target.value);render();$('#month-select')?.focus({preventScroll:true})}});
-dlg.addEventListener('click',e=>{if(e.target!==dlg)return;const b=dlg.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeModal()});dlg.addEventListener('close',()=>{pendingImport=null});
+dlg.addEventListener('click',e=>{if(e.target!==dlg)return;const b=dlg.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeModal()});dlg.addEventListener('close',()=>{pendingImport=null;syncShown=null;sync?.wake()});
 document.addEventListener('keydown',e=>{if(modalOpen()||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const s=e.key==='ArrowLeft'?-1:1;if(view==='day'&&dateKeys[ord(active)+s]){e.preventDefault();go('day',dateKeys[ord(active)+s])}else if(view==='year'){e.preventDefault();ym=Math.min(11,Math.max(0,ym+s));render()}}});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});window.addEventListener('appinstalled',()=>{installPrompt=null;tell('ХОД / 27 установлен.')});
 if('serviceWorker'in navigator&&['http:','https:'].includes(location.protocol))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
@@ -122,4 +155,11 @@ if(matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-p
  p.addEventListener('pointerleave',()=>{cancelAnimationFrame(raf);raf=0;p.style.removeProperty('--tiltx');p.style.removeProperty('--tilty')});
 }
 render();
+if(window.HOD27Sync){
+ sync=window.HOD27Sync.create({blank,validate,getState:()=>st,storageOK:()=>!storeIssue,
+ canApply:()=>!pendingImport&&document.activeElement?.id!=='day-note'&&!(dlg.open&&['task','remove','cash','goals','review'].includes($('#dialog-form')?.dataset.form)),
+ apply:next=>{try{localStorage.setItem(LOCAL,JSON.stringify(next))}catch{warning('Не удалось сохранить обновление. Твои записи не изменены; скачай резервную копию.');return false}st=next;render();return true},
+ status:syncStatus});
+ syncStatus(sync.status);
+}
 })();

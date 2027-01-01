@@ -11,14 +11,14 @@
 <title>ХОД / 27 · План на год</title>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="icon" href="./apple-touch-icon.png">
 <link rel="preload" href="./headline.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css"><script src="./plan-data.js" defer></script><script src="./app.js" defer></script>
+<link rel="stylesheet" href="./style.css"><script src="./plan-data.js" defer></script><script src="./sync-config.js" defer></script><script src="./sync.js" defer></script><script src="./app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#workspace">К плану</a>
 <header class="mast"><div class="mast-inner">
 <button class="logo" type="button" data-view="day" aria-label="Ход 27: день"><span class="logo-glyph" aria-hidden="true"><i></i><i></i><i></i></span>ХОД<span class="logo-year">/27</span></button>
 <nav aria-label="Разделы" class="nav"><button data-view="day">День</button><button data-view="year">Календарь</button><button data-view="course">Мой курс</button></nav>
-<button class="install" data-action="install" aria-label="Установить планер"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Установить</span></button>
+<div class="mast-actions"><button class="sync-button" data-action="sync" aria-label="Синхронизация: только на устройстве" title="Синхронизация"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 10a9 9 0 0 1 15.3-5.3L21 8M21 3v5h-5M21 14a9 9 0 0 1-15.3 5.3L3 16m0 5v-5h5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="sync-dot" aria-hidden="true"></i><span>Синхр.</span></button><button class="install" data-action="install" aria-label="Установить планер"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Установить</span></button></div>
 </div></header>
 <main class="shell">
 <div class="edition"><span><b class="dot"></b> ЛИЧНЫЙ ПЛАНЕР</span><span>ВЫПУСК 01 <b class="slash">/</b> 2027</span></div>

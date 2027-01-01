@@ -1,0 +1,21 @@
+# Copy to wrangler.toml locally. Populate only the non-secret D1 database ID.
+name = "hod27-sync"
+main = "src/index.mjs"
+compatibility_date = "2025-04-01"
+workers_dev = true
+
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hod27-sync"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Do not allow arbitrary origins. Production always permits the exact Pages
+# origin. Local dev/test only, uncomment and replace with your actual port:
+# [vars]
+# LOCAL_ORIGINS = "http://localhost:8080,http://127.0.0.1:8080"
+#
+# Never put SYNC_TOKEN in [vars]. Supply it with wrangler secret put.
