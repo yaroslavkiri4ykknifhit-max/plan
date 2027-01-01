@@ -3,15 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2f0e8">
+<meta name="theme-color" content="#000000">
+<style>html.film-pending,html.film-pending body{background:#000!important}html.film-pending .mast,html.film-pending .shell{visibility:hidden}</style>
+<script>
+(()=>{const root=document.documentElement,theme=document.querySelector('meta[name="theme-color"]');try{
+ const kind=performance.getEntriesByType?.('navigation')?.[0]?.type,t=Number(sessionStorage.getItem('hod27.ownerfilm.last'));
+ const recent=(kind==='reload'||kind==='back_forward')&&t>0&&Date.now()-t>=0&&Date.now()-t<18000;
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.hidden&&!recent)root.classList.add('film-pending');else theme.content='#f2f0e8';
+ }catch{theme.content='#f2f0e8'}
+ setTimeout(()=>{if(root.classList.contains('film-pending')&&!root.classList.contains('film-active')){root.classList.remove('film-pending');theme.content='#f2f0e8'}},3100);
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ХОД / 27">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="ХОД / 27. Личный план на 365 дней: один полезный шаг сегодня.">
 <title>ХОД / 27 · План на год</title>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="icon" href="./apple-touch-icon.png">
-<link rel="preload" href="./film-poster.webp" as="image" type="image/webp" media="(min-aspect-ratio: 3/4)">
-<link rel="preload" href="./film-poster-mobile.webp" as="image" type="image/webp" media="(max-aspect-ratio: 3/4)">
+<link rel="preload" href="./film-owner-poster.webp" as="image" type="image/webp">
 <link rel="preload" href="./headline.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./motion.css"><script src="./plan-data.js" defer></script><script src="./app.js" defer></script><script src="./motion.js" defer></script>
 </head>
@@ -25,8 +34,7 @@
 <main class="shell">
 <section id="film-cover" class="film-cover" aria-label="Обложка сегодняшнего дня">
  <picture class="cover-picture">
-  <source media="(max-aspect-ratio: 3/4)" srcset="./film-poster-mobile.webp" type="image/webp">
-  <img class="cover-image" id="cover-image" src="./film-poster.webp" alt="" fetchpriority="high">
+  <img class="cover-image" id="cover-image" src="./film-owner-poster.webp" alt="" fetchpriority="high">
  </picture>
  <button type="button" id="campaign-today" class="cover-date" data-action="today" aria-label="Перейти к плану дня"><time id="campaign-date-digits"></time><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 18 6M6 6h12v12" stroke="currentColor" stroke-width="1.7"/></svg></button>
  <button type="button" id="intro-replay" class="cover-replay" aria-label="Повторить заставку" title="Повторить заставку"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 9a7.5 7.5 0 1 1-.45 4M5 3.8V9h5.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -35,13 +43,12 @@
 <noscript>Для интерактивного планера включи JavaScript в браузере.</noscript>
 <footer><span>ХОД / 27</span><button data-action="backup">Данные и копии ↗</button></footer>
 </main>
-<dialog id="intro-motion" class="film" aria-label="Вступление к плану">
+<dialog id="intro-motion" class="film" aria-label="Вступление к плану" aria-description="Escape или касание экрана открывает планер.">
  <div class="film-underlay" aria-hidden="true"></div>
  <div class="film-frame" aria-hidden="true">
   <video id="film-video" class="film-video" muted playsinline disablepictureinpicture disableremoteplayback preload="none" aria-hidden="true"></video>
   <time class="film-date" id="motion-day-label"></time>
  </div>
- <button type="button" id="intro-skip" class="film-skip" aria-label="Пропустить заставку">Пропустить <span aria-hidden="true">›</span></button>
 </dialog>
 <dialog id="sheet" aria-labelledby="modal-title"><div id="modal-content"></div></dialog>
 <div id="notice" class="notice" role="status" aria-live="polite"></div>

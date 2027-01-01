@@ -2,9 +2,9 @@
 'use strict';
 const ROOT=new URL('./',self.registration.scope);
 const PREFIX='hod27:'+ROOT.pathname+':';
-const CACHE=PREFIX+'2027-01-real-film-r3';
-const SHELL=['index.html','style.css','app.js','motion.css','motion.js','film-poster.webp','film-poster-mobile.webp','plan-data.js','manifest.webmanifest','headline.woff2','OFL-Oswald.txt','apple-touch-icon.png','icon-192.png','icon-512.png'].map(x=>new URL(x,ROOT).href);
-const VIDEOS=['film-wide.mp4','film-mobile.mp4'].map(x=>new URL(x,ROOT).href);
+const CACHE=PREFIX+'2027-01-owner-film-r4';
+const SHELL=['index.html','style.css','app.js','motion.css','motion.js','film-owner-poster.webp','plan-data.js','manifest.webmanifest','headline.woff2','OFL-Oswald.txt','apple-touch-icon.png','icon-192.png','icon-512.png'].map(x=>new URL(x,ROOT).href);
+const VIDEOS=['film-owner.mp4'].map(x=>new URL(x,ROOT).href);
 const INDEX=SHELL[0];
 const primes=new Map();
 
